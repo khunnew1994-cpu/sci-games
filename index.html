@@ -14,7 +14,8 @@
 html,body{height:100%}
 body{margin:0;font:18px/1.45 'Mali',system-ui,sans-serif;color:#14233a;background:linear-gradient(#bfe0ff,#eaf4ff);overflow:hidden;user-select:none;-webkit-user-select:none}
 #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);z-index:0;display:none}
-.wrap{position:fixed;inset:0;display:flex;flex-direction:column;z-index:1}
+.wrap{position:fixed;inset:0;height:100vh;height:100dvh;display:flex;flex-direction:column;z-index:1}
+header,#fb,#bins{flex:none}#stage{min-height:0}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;justify-content:space-between;padding:10px 18px;background:rgba(20,70,130,.78);color:#fff}
 h1{margin:0;font-size:clamp(20px,2.4vw,30px);line-height:1.1}
 .stats{display:flex;gap:8px;flex-wrap:wrap}
@@ -48,8 +49,9 @@ button:focus-visible,select:focus-visible{outline:3px solid #ffb703;outline-offs
 .notraits .tr{display:none}
 #cur{position:fixed;z-index:40;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:5px solid #ffb703;background:rgba(255,183,3,.25);pointer-events:none;display:none;transition:width .1s,height .1s,margin .1s}
 #cur.pinch{width:30px;height:30px;margin:-15px 0 0 -15px;background:#ffb703}
-#intro,#end{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(10,25,45,.6);padding:16px}
-#end{display:none}#end.on{display:grid}#intro.off{display:none}
+#intro,#end{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;overflow-y:auto;background:rgba(10,25,45,.6);padding:16px}
+#end{display:none}#end.on{display:flex}#intro.off{display:none}
+.panel{margin:auto 0}
 .panel{background:#fff;border-radius:24px;padding:26px 28px;max-width:620px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .panel h2{margin:0 0 8px;font-size:clamp(26px,3vw,36px);line-height:1.15}
 .panel ol{text-align:start;margin:10px 0 16px;padding-inline-start:1.4em}
@@ -58,7 +60,21 @@ button:focus-visible,select:focus-visible{outline:3px solid #ffb703;outline-offs
 .review{text-align:start;font-size:16px;background:#eef5ff;border-radius:14px;padding:10px 14px;margin:12px 0;max-height:34vh;overflow:auto}
 .review p{margin:4px 0}
 #st{font-size:15px;color:#4a5d78;min-height:1.4em}
-@media(max-width:700px){#bins{grid-template-columns:repeat(3,minmax(0,1fr));height:auto}.bin{min-height:120px}body{overflow:auto}.wrap{position:static;min-height:100%}}
+@media(max-width:700px),(orientation:portrait) and (max-width:900px){
+header{padding:6px 10px;gap:6px}
+h1{font-size:18px;width:100%}
+.stats{gap:4px}.stat{min-width:52px;padding:0 6px;border-radius:10px}.stat b{font-size:17px}.stat span{font-size:11px}
+.tools{gap:6px}select,button{min-height:40px;font-size:14px;padding:4px 10px}
+#trLab{display:none!important}
+#fb{font-size:15px;margin:6px 8px 0;padding:6px 10px;min-height:0;border-radius:12px}
+#stage{gap:12px;padding:6px}
+.card{width:88px;padding:6px 4px;border-width:3px;border-radius:16px}.card .pic{font-size:44px;height:52px}.card .nm{font-size:14px}
+#bins{grid-template-columns:repeat(6,minmax(0,1fr));height:auto;gap:6px;padding:0 6px 8px}
+.bin{grid-column:span 2;min-height:92px;border-radius:14px;border-width:3px}.bin:nth-child(4){grid-column:2/span 2}
+.bin h2{font-size:13px;padding:5px 3px}.bin .tr{display:none}.bin .got{padding:3px;gap:2px}.bin .got .pic{font-size:20px}.bin .got svg{width:22px;height:22px}
+.panel{padding:18px 16px;font-size:16px;border-radius:18px}.panel h2{font-size:22px}.panel button.go{font-size:17px}.stars{font-size:40px}
+#cur{width:36px;height:36px;margin:-18px 0 0 -18px;border-width:4px}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -75,7 +91,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #ffb703;outline-offs
     </div>
     <div class="tools">
       <select id="cnt" aria-label="จำนวนสัตว์"><option value="10">10 ตัว</option><option value="15" selected>15 ตัว</option><option value="99">22 ตัว</option></select>
-      <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="tr" checked style="width:22px;height:22px">ลักษณะเด่น</label>
+      <label id="trLab" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="tr" checked style="width:22px;height:22px">ลักษณะเด่น</label>
       <button id="new">เริ่มใหม่</button>
       <button class="rec" id="recBtn" hidden>บันทึกวิดีโอ</button>
       <a id="vid" download="animal-game.webm">ดาวน์โหลดวิดีโอ</a>
@@ -136,7 +152,7 @@ const A=[
  ['ลิง','🐒','mamm','มีเส้นขน ออกลูกเป็นตัว ลูกกินนมแม่'],
  ['วัว','🐄','mamm','มีเส้นขน มีเต้านม ลูกกินนมแม่']
 ].map((a,i)=>({id:i,n:a[0],p:a[1],g:a[2],h:a[3]}));
-const SHOW=4; // cards on stage at once
+const show=()=>innerWidth<500?3:4; // cards on stage at once
 const $=s=>document.querySelector(s);
 const stage=$('#stage'),bins=$('#bins'),fb=$('#fb'),cur=$('#cur'),cv=$('#cam');
 let queue=[],left=0,ok=0,no=0,t0=0,timer=null,missed=new Set();
@@ -156,7 +172,7 @@ function stats(){
 function say(m,c){fb.className=c||'';fb.textContent=m}
 function cardHTML(a){return `<div class="card" data-id="${a.id}"><div class="pic">${a.p}</div><div class="nm">${a.n}</div></div>`}
 function refill(){
-  while(stage.querySelectorAll('.card').length<SHOW&&queue.length){stage.insertAdjacentHTML('beforeend',cardHTML(queue.shift()))}
+  while(stage.querySelectorAll('.card').length<show()&&queue.length){stage.insertAdjacentHTML('beforeend',cardHTML(queue.shift()))}
 }
 function start(){
   clearInterval(timer);timer=null;t0=0;ok=0;no=0;missed.clear();release(null,true);
