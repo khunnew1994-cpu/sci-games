@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>จัดกลุ่มสัตว์มีกระดูกสันหลัง AR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly classroom game for ป.6, bright and clear
+   IDEA: a field notebook sorting board — cards from a tray into five coloured habitat boxes
+   PICTURE: the board itself, tray of animal cards above five bins
+   COLOUR and TYPE: sky blue band, white board, one strong hue per group; Mali throughout
+   LAYOUT: title + stats band, tray, bins grid; stacks to 2 columns on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#eaf4ff,#0d1a2b);--ink:light-dark(#14233a,#e8f0fb);--muted:light-dark(#4a5d78,#a9b8cf);
+--card:light-dark(#ffffff,#18283f);--line:light-dark(#cfe0f3,#2a3d5a);--sky:light-dark(#1f6fc0,#123f70);
+--fish:#2b8fd8;--amph:#2f9e5a;--rept:#c97a1f;--bird:#d9a21a;--mamm:#c4506f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);min-height:100vh;color:var(--ink);font:16px/1.55 'Mali',system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sky);color:#fff;padding:22px max(4vw,16px) 18px}
+.top{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.1;text-wrap:balance}
+.sub{margin:4px 0 0;opacity:.9}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:rgba(255,255,255,.16);border-radius:14px;padding:6px 14px;text-align:center;min-width:84px}
+.stat b{display:block;font-size:22px;line-height:1.2}.stat span{font-size:13px}
+main{max-width:1240px;margin:0 auto;padding:18px max(4vw,16px) 40px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.bar label{font-size:15px}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:6px 14px;cursor:pointer}
+button.primary{background:var(--sky);border-color:var(--sky);color:#fff;font-weight:600}
+button:focus-visible,select:focus-visible,.card:focus-visible,.bin:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+.chk{display:flex;align-items:center;gap:6px;cursor:pointer}.chk input{width:22px;height:22px}
+#fb{min-height:52px;border-radius:14px;padding:10px 16px;margin-bottom:12px;background:var(--card);border:2px solid var(--line);font-size:16px}
+#fb.ok{border-color:var(--amph);background:light-dark(#e9f8ef,#13301f)}
+#fb.no{border-color:var(--mamm);background:light-dark(#fdecf1,#3a1724)}
+.tray{display:flex;flex-wrap:wrap;gap:10px;padding:14px;border-radius:18px;background:var(--card);border:2px dashed var(--line);min-height:130px;margin-bottom:16px}
+.card{width:96px;padding:8px 6px 6px;border-radius:16px;background:light-dark(#f6faff,#203351);border:2px solid var(--line);text-align:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 3px 0 var(--line);transition:transform .15s}
+.card .pic{font-size:46px;line-height:1.1;height:54px;display:grid;place-items:center}
+.card .pic svg{width:52px;height:52px}
+.card .nm{font-size:14px;font-weight:600}
+.card.sel{border-color:#ffb703;transform:translateY(-4px);box-shadow:0 6px 0 #ffb703}
+.card.lift{opacity:.25}
+.ghost{position:fixed;z-index:50;pointer-events:none;transform:scale(1.08) rotate(-3deg);box-shadow:0 12px 24px rgba(0,0,0,.25)}
+.shake{animation:sh .4s}
+@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.toad{filter:sepia(1) saturate(2.2) hue-rotate(-25deg) brightness(.85)}
+.bins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.bin{border-radius:18px;background:var(--card);border:3px solid var(--c);min-height:220px;display:flex;flex-direction:column;cursor:pointer;transition:transform .12s}
+.bin.over{transform:scale(1.03);background:light-dark(#fffbe8,#2b2a18)}
+.bin h2{margin:0;background:var(--c);color:#fff;font-size:17px;line-height:1.25;padding:10px 10px 8px;border-radius:13px 13px 0 0;text-align:center}
+.bin .tr{font-size:13px;color:var(--muted);padding:6px 10px 0;margin:0}
+.bin .got{display:flex;flex-wrap:wrap;gap:6px;padding:10px;align-content:flex-start;flex:1}
+.chip{display:flex;align-items:center;gap:4px;background:light-dark(#f2f6fb,#22344f);border-radius:20px;padding:2px 10px 2px 4px;font-size:13px}
+.chip .pic{font-size:22px;line-height:1}.chip svg{width:24px;height:24px}
+.notraits .tr{display:none}
+.how{color:var(--muted);font-size:14px;margin:18px 0 0}
+#end{position:fixed;inset:0;background:rgba(10,20,35,.55);display:none;place-items:center;z-index:60;padding:16px}
+#end.on{display:grid}
+.panel{background:var(--card);border-radius:22px;padding:26px;max-width:520px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.panel h2{margin:0 0 6px;font-size:30px}.stars{font-size:44px;letter-spacing:6px;color:#f4b400}
+.review{text-align:start;font-size:15px;background:var(--bg);border-radius:14px;padding:10px 14px;margin:14px 0}
+.review p{margin:4px 0}
+@media(max-width:900px){.bins{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.bins{grid-template-columns:repeat(2,minmax(0,1fr))}.card{width:84px}.card .pic{font-size:40px;height:48px}.bin{min-height:170px}}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;display:none}
+#cam.mirror{transform:scaleX(-1)}
+body.camon{background:#000}
+body.camon header{background:rgba(20,70,130,.72);backdrop-filter:blur(4px)}
+body.camon #fb,body.camon .bar{background:rgba(255,255,255,.82);color:#14233a}
+body.camon .bar{border-radius:14px;padding:6px 10px}
+body.camon .tray{background:rgba(255,255,255,.28);border-color:rgba(255,255,255,.7)}
+body.camon .card{background:rgba(255,255,255,.9);color:#14233a}
+body.camon .bin{background:rgba(255,255,255,.55);color:#14233a}
+body.camon .bin .tr{color:#2b3b52}
+body.camon .chip{background:rgba(255,255,255,.9)}
+body.camon .how{color:#fff;text-shadow:0 1px 3px #000}
+button.rec{background:#d62839;border-color:#d62839;color:#fff;font-weight:600}
+#vid{display:none}#vid.on{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:12px;background:#2f9e5a;color:#fff;font-weight:600;text-decoration:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<header><div class="top">
+  <div><h1>จัดกลุ่มสัตว์มีกระดูกสันหลัง</h1><p class="sub">ลากภาพสัตว์ไปวางในกลุ่มที่ถูกต้อง ทั้ง 5 กลุ่ม</p></div>
+  <div class="stats">
+    <div class="stat"><b id="sLeft">0</b><span>เหลือ</span></div>
+    <div class="stat"><b id="sOk">0</b><span>ถูก</span></div>
+    <div class="stat"><b id="sNo">0</b><span>ผิด</span></div>
+    <div class="stat"><b id="sTime">0:00</b><span>เวลา</span></div>
+  </div>
+</div></header>
+<main>
+  <div class="bar">
+    <label for="cnt">จำนวนสัตว์</label>
+    <select id="cnt"><option value="10">10 ตัว</option><option value="15" selected>15 ตัว</option><option value="99">ทั้งหมด 22 ตัว</option></select>
+    <label class="chk"><input type="checkbox" id="tr" checked>แสดงลักษณะเด่นของกลุ่ม</label>
+    <button class="primary" id="new">เริ่มใหม่</button>
+    <button id="camBtn">เปิดกล้อง</button>
+    <button id="flip" hidden>สลับกล้อง</button>
+    <button class="rec" id="recBtn" hidden>บันทึกวิดีโอ</button>
+    <a id="vid" download="animal-game.webm">ดาวน์โหลดวิดีโอ</a>
+  </div>
+  <div id="fb" aria-live="polite">เริ่มได้เลย แตะค้างที่ภาพแล้วลากไปวางในกลุ่ม หรือแตะภาพหนึ่งครั้งแล้วแตะกลุ่มที่ต้องการ</div>
+  <div class="tray" id="tray"></div>
+  <div class="bins" id="bins"></div>
+  <p class="how">เกมสุ่มสัตว์ใหม่ทุกรอบ และมีสัตว์ทุกกลุ่มอย่างน้อย 2 ตัว เมื่อวางผิด ภาพจะเด้งกลับพร้อมคำใบ้ กดเปิดกล้องเพื่อให้พื้นหลังเป็นภาพจริง บนมือถือและแท็บเล็ตให้ใช้ปุ่มบันทึกหน้าจอของเครื่องเพื่อบันทึกวิดีโอ</p>
+</main>
+<div id="end"><div class="panel">
+  <h2 id="eTitle">เก่งมาก</h2><div class="stars" id="eStars"></div>
+  <p id="eSum"></p><div class="review" id="eRev"></div>
+  <button class="primary" id="again">เล่นอีกครั้ง</button>
+</div></div>
+<script>
+{
+const SAL='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 40c6-2 10-6 16-6s10 4 18 4 12-6 16-4-2 8-10 10-14 2-22 0-12-4-18-4z" fill="#e8742c"/><ellipse cx="50" cy="34" rx="9" ry="6" fill="#f08a3c"/><circle cx="54" cy="32" r="1.8" fill="#222"/><path d="M22 38l-6 8M30 40l2 9M42 40l-3 8M46 38l5 7" stroke="#e8742c" stroke-width="3.5" stroke-linecap="round"/><circle cx="26" cy="37" r="2" fill="#ffd34d"/><circle cx="36" cy="38" r="2" fill="#ffd34d"/><circle cx="44" cy="36" r="1.6" fill="#ffd34d"/></svg>';
+const G=[
+ {k:'fish',n:'ปลา',t:'หายใจด้วยเหงือก มีครีบ ส่วนใหญ่มีเกล็ด'},
+ {k:'amph',n:'สัตว์สะเทินน้ำสะเทินบก',t:'ผิวเปียกชื้น วัยอ่อนอยู่ในน้ำ โตแล้วขึ้นบกได้'},
+ {k:'rept',n:'สัตว์เลื้อยคลาน',t:'ผิวแห้ง มีเกล็ด ไข่มีเปลือกหนา'},
+ {k:'bird',n:'สัตว์ปีก',t:'มีขนนก มีปีก มีจะงอยปาก'},
+ {k:'mamm',n:'สัตว์เลี้ยงลูกด้วยน้ำนม',t:'มีเส้นขน ลูกกินนมแม่'}];
+const A=[
+ ['ปลานิล','🐟','fish','อาศัยในน้ำ หายใจด้วยเหงือก มีครีบและเกล็ด'],
+ ['ปลาการ์ตูน','🐠','fish','อาศัยในทะเล ใช้ครีบว่ายน้ำ หายใจด้วยเหงือก'],
+ ['ปลาปักเป้า','🐡','fish','พองตัวได้ แต่ยังหายใจด้วยเหงือกและมีครีบ'],
+ ['ปลาฉลาม','🦈','fish','ตัวใหญ่และดุ แต่หายใจด้วยเหงือก มีครีบ'],
+ ['กบ','🐸','amph','วัยอ่อนเป็นลูกอ๊อดอยู่ในน้ำ โตแล้วขึ้นบก ผิวเปียกชื้น'],
+ ['คางคก','<span class="toad">🐸</span>','amph','ผิวขรุขระแต่ชุ่มชื้น วางไข่ในน้ำ วัยอ่อนหายใจด้วยเหงือก'],
+ ['ซาลาแมนเดอร์',SAL,'amph','หน้าตาคล้ายกิ้งก่า แต่ผิวเปียกชื้น ไม่มีเกล็ด วางไข่ในน้ำ'],
+ ['เต่า','🐢','rept','ผิวแห้งมีเกล็ดและกระดอง วางไข่เปลือกหนาบนบก'],
+ ['จระเข้','🐊','rept','ชอบอยู่ในน้ำ แต่ผิวแห้งมีเกล็ดแข็ง และขึ้นมาวางไข่บนบก'],
+ ['งู','🐍','rept','ไม่มีขา ผิวแห้งมีเกล็ด ออกลูกเป็นไข่เปลือกเหนียว'],
+ ['กิ้งก่า','🦎','rept','ผิวแห้งมีเกล็ด ไม่ต้องอาศัยความชื้นเหมือนกบ'],
+ ['เพนกวิน','🐧','bird','บินไม่ได้ แต่มีขนนก มีปีก และออกลูกเป็นไข่'],
+ ['นกฮูก','🦉','bird','มีขนนกปกคลุมตัว มีปีกและจะงอยปาก'],
+ ['ไก่','🐔','bird','มีขนนก มีปีก มีจะงอยปาก ออกลูกเป็นไข่'],
+ ['เป็ด','🦆','bird','ว่ายน้ำเก่ง แต่มีขนนก มีปีก และจะงอยปาก'],
+ ['นกแก้ว','🦜','bird','มีขนนกสีสวย มีปีก จะงอยปากงุ้ม'],
+ ['วาฬ','🐋','mamm','อยู่ในทะเล แต่หายใจด้วยปอด และเลี้ยงลูกด้วยน้ำนม'],
+ ['โลมา','🐬','mamm','ต้องขึ้นมาหายใจที่ผิวน้ำด้วยปอด ออกลูกเป็นตัว ให้นมลูก'],
+ ['ค้างคาว','🦇','mamm','บินได้ แต่ไม่มีขนนก มีเส้นขน และเลี้ยงลูกด้วยน้ำนม'],
+ ['ช้าง','🐘','mamm','มีเส้นขน ออกลูกเป็นตัว ลูกกินนมแม่'],
+ ['ลิง','🐒','mamm','มีเส้นขน ออกลูกเป็นตัว ลูกกินนมแม่'],
+ ['วัว','🐄','mamm','มีเส้นขน มีเต้านม ลูกกินนมแม่']
+].map((a,i)=>({id:i,n:a[0],p:a[1],g:a[2],h:a[3]}));
+const $=s=>document.querySelector(s);
+const tray=$('#tray'),bins=$('#bins'),fb=$('#fb');
+let left=0,ok=0,no=0,t0=0,timer=null,sel=null,missed=new Set();
+const gname=k=>G.find(g=>g.k===k).n;
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function pick(n){
+  if(n>=A.length)return shuf(A.slice());
+  const out=[],rest=[];
+  G.forEach(g=>{const s=shuf(A.filter(a=>a.g===g.k));out.push(...s.slice(0,2));rest.push(...s.slice(2))});
+  return shuf(out.concat(shuf(rest).slice(0,n-out.length)));
+}
+function stats(){
+  $('#sLeft').textContent=left;$('#sOk').textContent=ok;$('#sNo').textContent=no;
+  const s=t0?Math.floor((Date.now()-t0)/1000):0;
+  $('#sTime').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+}
+function say(msg,cls){fb.className=cls||'';fb.textContent=msg}
+function start(){
+  clearInterval(timer);timer=null;t0=0;ok=0;no=0;sel=null;missed.clear();
+  const list=pick(+$('#cnt').value);left=list.length;
+  tray.innerHTML=list.map(a=>`<div class="card" tabindex="0" data-id="${a.id}" role="button" aria-label="${a.n}"><div class="pic">${a.p}</div><div class="nm">${a.n}</div></div>`).join('');
+  bins.innerHTML=G.map(g=>`<div class="bin" tabindex="0" data-g="${g.k}" style="--c:var(--${g.k})" role="button" aria-label="กลุ่ม${g.n}"><h2>${g.n}</h2><p class="tr">${g.t}</p><div class="got"></div></div>`).join('');
+  $('#end').classList.remove('on');
+  say('เริ่มได้เลย แตะค้างที่ภาพแล้วลากไปวางในกลุ่ม หรือแตะภาพหนึ่งครั้งแล้วแตะกลุ่มที่ต้องการ');
+  stats();
+}
+function tick(){if(!t0){t0=Date.now();timer=setInterval(stats,1000)}}
+function choose(c){
+  if(sel)sel.classList.remove('sel');
+  sel=(sel===c)?null:c;
+  if(sel){sel.classList.add('sel');say('เลือก'+A[sel.dataset.id].n+'แล้ว แตะกลุ่มที่คิดว่าถูกต้อง')}
+}
+function drop(card,bin){
+  tick();
+  const a=A[card.dataset.id];
+  if(sel){sel.classList.remove('sel');sel=null}
+  if(a.g===bin.dataset.g){
+    ok++;left--;card.remove();
+    bin.querySelector('.got').insertAdjacentHTML('beforeend',`<span class="chip"><span class="pic">${a.p}</span>${a.n}</span>`);
+    say('ถูกต้อง '+a.n+'เป็น'+gname(a.g)+' เพราะ'+a.h,'ok');
+  }else{
+    no++;missed.add(a.id);
+    card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake');
+    say(a.n+'ไม่ใช่'+gname(bin.dataset.g)+' คำใบ้ '+a.h,'no');
+  }
+  stats();
+  if(left===0)finish();
+}
+function finish(){
+  clearInterval(timer);stats();
+  const s=Math.floor((Date.now()-t0)/1000),st=no<=2?3:no<=5?2:1;
+  $('#eTitle').textContent=st===3?'เก่งมาก':st===2?'ทำได้ดี':'พยายามได้ดี';
+  $('#eStars').textContent='★'.repeat(st)+'☆'.repeat(3-st);
+  $('#eSum').textContent=`จัดกลุ่มครบ ${ok} ตัว วางผิด ${no} ครั้ง ใช้เวลา ${Math.floor(s/60)} นาที ${s%60} วินาที`;
+  const r=[...missed].map(i=>A[i]);
+  $('#eRev').innerHTML=r.length?'<p><b>ทบทวนสัตว์ที่เคยวางผิด</b></p>'+r.map(a=>`<p>${a.n} เป็น${gname(a.g)} เพราะ${a.h}</p>`).join(''):'<p>ไม่มีวางผิดเลย ยอดเยี่ยม</p>';
+  $('#end').classList.add('on');$('#again').focus();
+}
+// drag with pointer events (mouse + touch)
+let drag=null;
+tray.addEventListener('pointerdown',e=>{
+  const c=e.target.closest('.card');if(!c||e.button>0)return;
+  const r=c.getBoundingClientRect();
+  drag={c,x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,g:null,over:null};
+  c.setPointerCapture(e.pointerId);
+});
+tray.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.g){
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+    const g=drag.c.cloneNode(true);g.classList.add('ghost');g.classList.remove('sel');
+    g.style.width=drag.c.offsetWidth+'px';document.body.appendChild(g);drag.g=g;drag.c.classList.add('lift');
+  }
+  drag.g.style.left=(e.clientX-drag.dx)+'px';drag.g.style.top=(e.clientY-drag.dy)+'px';
+  const el=document.elementFromPoint(e.clientX,e.clientY),b=el&&el.closest('.bin');
+  if(b!==drag.over){if(drag.over)drag.over.classList.remove('over');if(b)b.classList.add('over');drag.over=b}
+});
+function endDrag(e,cancel){
+  if(!drag)return;const d=drag;drag=null;
+  if(d.over)d.over.classList.remove('over');
+  if(!d.g){if(!cancel)choose(d.c);return}
+  d.g.remove();d.c.classList.remove('lift');
+  if(!cancel&&d.over)drop(d.c,d.over);
+}
+tray.addEventListener('pointerup',e=>endDrag(e,false));
+tray.addEventListener('pointercancel',e=>endDrag(e,true));
+bins.addEventListener('click',e=>{const b=e.target.closest('.bin');if(b&&sel)drop(sel,b);else if(b)say('แตะเลือกภาพสัตว์ก่อน แล้วค่อยแตะกลุ่ม')});
+tray.addEventListener('keydown',e=>{const c=e.target.closest('.card');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();choose(c)}});
+bins.addEventListener('keydown',e=>{const b=e.target.closest('.bin');if(b&&sel&&(e.key==='Enter'||e.key===' ')){e.preventDefault();drop(sel,b)}});
+$('#tr').addEventListener('change',e=>bins.classList.toggle('notraits',!e.target.checked));
+$('#new').addEventListener('click',start);$('#again').addEventListener('click',start);
+$('#cnt').addEventListener('change',start);
+
+// camera background
+const cv=$('#cam'),camBtn=$('#camBtn'),flip=$('#flip');
+let stream=null,facing='environment';
+async function camOn(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('เครื่องหรือเบราว์เซอร์นี้เปิดกล้องไม่ได้ เล่นแบบปกติได้ตามเดิม','no');return}
+  try{
+    if(stream)stream.getTracks().forEach(t=>t.stop());
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
+    cv.srcObject=stream;cv.style.display='block';cv.classList.toggle('mirror',facing==='user');
+    try{await cv.play()}catch(e){}
+    document.body.classList.add('camon');camBtn.textContent='ปิดกล้อง';flip.hidden=false;
+  }catch(e){say('เปิดกล้องไม่ได้ ให้กดอนุญาตการใช้กล้องในเบราว์เซอร์ แล้วลองอีกครั้ง','no')}
+}
+function camOff(){
+  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
+  cv.style.display='none';document.body.classList.remove('camon');camBtn.textContent='เปิดกล้อง';flip.hidden=true;
+}
+camBtn.addEventListener('click',()=>stream?camOff():camOn());
+flip.addEventListener('click',()=>{facing=facing==='user'?'environment':'user';camOn()});
+// screen recording (computers only; phones use the built-in screen recorder)
+const recBtn=$('#recBtn'),vid=$('#vid');
+const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+let rec=null,chunks=[],disp=null;
+if(!mobile&&navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia&&window.MediaRecorder)recBtn.hidden=false;
+async function recStart(){
+  try{
+    disp=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:false,preferCurrentTab:true});
+    const type=['video/webm;codecs=vp9','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+    rec=new MediaRecorder(disp,type?{mimeType:type}:{});chunks=[];
+    rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    rec.onstop=()=>{
+      const b=new Blob(chunks,{type:rec.mimeType||'video/webm'});
+      if(vid.href)URL.revokeObjectURL(vid.href);
+      vid.href=URL.createObjectURL(b);vid.download=/mp4/.test(b.type)?'animal-game.mp4':'animal-game.webm';
+      vid.classList.add('on');recBtn.textContent='บันทึกวิดีโอ';disp.getTracks().forEach(t=>t.stop());rec=null;
+      say('บันทึกเสร็จแล้ว กดดาวน์โหลดวิดีโอเพื่อเก็บไฟล์','ok');
+    };
+    disp.getVideoTracks()[0].addEventListener('ended',()=>{if(rec&&rec.state!=='inactive')rec.stop()});
+    rec.start(1000);recBtn.textContent='หยุดบันทึก';vid.classList.remove('on');
+    say('กำลังบันทึกวิดีโอ เมื่อเล่นเสร็จให้กดหยุดบันทึก');
+  }catch(e){say('ไม่ได้เริ่มบันทึก ให้เลือกแท็บนี้ในหน้าต่างที่เบราว์เซอร์ถาม แล้วลองอีกครั้ง','no')}
+}
+recBtn.addEventListener('click',()=>rec?rec.stop():recStart());
+start();
+}
+</script>
+</body>
+</html>
