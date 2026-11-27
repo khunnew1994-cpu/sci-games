@@ -3,124 +3,113 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>จัดกลุ่มสัตว์มีกระดูกสันหลัง AR</title>
+<title>จัดกลุ่มสัตว์ ใช้มือหยิบ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: friendly classroom game for ป.6, bright and clear
-   IDEA: a field notebook sorting board — cards from a tray into five coloured habitat boxes
-   PICTURE: the board itself, tray of animal cards above five bins
-   COLOUR and TYPE: sky blue band, white board, one strong hue per group; Mali throughout
-   LAYOUT: title + stats band, tray, bins grid; stacks to 2 columns on phones */
-:root{color-scheme:light dark;
---bg:light-dark(#eaf4ff,#0d1a2b);--ink:light-dark(#14233a,#e8f0fb);--muted:light-dark(#4a5d78,#a9b8cf);
---card:light-dark(#ffffff,#18283f);--line:light-dark(#cfe0f3,#2a3d5a);--sky:light-dark(#1f6fc0,#123f70);
---fish:#2b8fd8;--amph:#2f9e5a;--rept:#c97a1f;--bird:#d9a21a;--mamm:#c4506f}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Hand-tracking sorting game for projector use: mirrored webcam full screen,
+   big animal cards in the middle, five big group boxes along the bottom. */
+:root{--fish:#2b8fd8;--amph:#2f9e5a;--rept:#c97a1f;--bird:#d9a21a;--mamm:#c4506f;--sky:#1f6fc0}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);min-height:100vh;color:var(--ink);font:16px/1.55 'Mali',system-ui,sans-serif;overflow-x:clip}
-header{background:var(--sky);color:#fff;padding:22px max(4vw,16px) 18px}
-.top{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
-h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.1;text-wrap:balance}
-.sub{margin:4px 0 0;opacity:.9}
-.stats{display:flex;gap:10px;flex-wrap:wrap}
-.stat{background:rgba(255,255,255,.16);border-radius:14px;padding:6px 14px;text-align:center;min-width:84px}
+html,body{height:100%}
+body{margin:0;font:18px/1.45 'Mali',system-ui,sans-serif;color:#14233a;background:linear-gradient(#bfe0ff,#eaf4ff);overflow:hidden;user-select:none;-webkit-user-select:none}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);z-index:0;display:none}
+.wrap{position:fixed;inset:0;display:flex;flex-direction:column;z-index:1}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;justify-content:space-between;padding:10px 18px;background:rgba(20,70,130,.78);color:#fff}
+h1{margin:0;font-size:clamp(20px,2.4vw,30px);line-height:1.1}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:rgba(255,255,255,.18);border-radius:12px;padding:2px 12px;text-align:center;min-width:70px}
 .stat b{display:block;font-size:22px;line-height:1.2}.stat span{font-size:13px}
-main{max-width:1240px;margin:0 auto;padding:18px max(4vw,16px) 40px}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
-.bar label{font-size:15px}
-select,button{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:6px 14px;cursor:pointer}
-button.primary{background:var(--sky);border-color:var(--sky);color:#fff;font-weight:600}
-button:focus-visible,select:focus-visible,.card:focus-visible,.bin:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
-.chk{display:flex;align-items:center;gap:6px;cursor:pointer}.chk input{width:22px;height:22px}
-#fb{min-height:52px;border-radius:14px;padding:10px 16px;margin-bottom:12px;background:var(--card);border:2px solid var(--line);font-size:16px}
-#fb.ok{border-color:var(--amph);background:light-dark(#e9f8ef,#13301f)}
-#fb.no{border-color:var(--mamm);background:light-dark(#fdecf1,#3a1724)}
-.tray{display:flex;flex-wrap:wrap;gap:10px;padding:14px;border-radius:18px;background:var(--card);border:2px dashed var(--line);min-height:130px;margin-bottom:16px}
-.card{width:96px;padding:8px 6px 6px;border-radius:16px;background:light-dark(#f6faff,#203351);border:2px solid var(--line);text-align:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 3px 0 var(--line);transition:transform .15s}
-.card .pic{font-size:46px;line-height:1.1;height:54px;display:grid;place-items:center}
-.card .pic svg{width:52px;height:52px}
-.card .nm{font-size:14px;font-weight:600}
-.card.sel{border-color:#ffb703;transform:translateY(-4px);box-shadow:0 6px 0 #ffb703}
-.card.lift{opacity:.25}
-.ghost{position:fixed;z-index:50;pointer-events:none;transform:scale(1.08) rotate(-3deg);box-shadow:0 12px 24px rgba(0,0,0,.25)}
-.shake{animation:sh .4s}
-@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
-.toad{filter:sepia(1) saturate(2.2) hue-rotate(-25deg) brightness(.85)}
-.bins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
-.bin{border-radius:18px;background:var(--card);border:3px solid var(--c);min-height:220px;display:flex;flex-direction:column;cursor:pointer;transition:transform .12s}
-.bin.over{transform:scale(1.03);background:light-dark(#fffbe8,#2b2a18)}
-.bin h2{margin:0;background:var(--c);color:#fff;font-size:17px;line-height:1.25;padding:10px 10px 8px;border-radius:13px 13px 0 0;text-align:center}
-.bin .tr{font-size:13px;color:var(--muted);padding:6px 10px 0;margin:0}
-.bin .got{display:flex;flex-wrap:wrap;gap:6px;padding:10px;align-content:flex-start;flex:1}
-.chip{display:flex;align-items:center;gap:4px;background:light-dark(#f2f6fb,#22344f);border-radius:20px;padding:2px 10px 2px 4px;font-size:13px}
-.chip .pic{font-size:22px;line-height:1}.chip svg{width:24px;height:24px}
-.notraits .tr{display:none}
-.how{color:var(--muted);font-size:14px;margin:18px 0 0}
-#end{position:fixed;inset:0;background:rgba(10,20,35,.55);display:none;place-items:center;z-index:60;padding:16px}
-#end.on{display:grid}
-.panel{background:var(--card);border-radius:22px;padding:26px;max-width:520px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}
-.panel h2{margin:0 0 6px;font-size:30px}.stars{font-size:44px;letter-spacing:6px;color:#f4b400}
-.review{text-align:start;font-size:15px;background:var(--bg);border-radius:14px;padding:10px 14px;margin:14px 0}
-.review p{margin:4px 0}
-@media(max-width:900px){.bins{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:560px){.bins{grid-template-columns:repeat(2,minmax(0,1fr))}.card{width:84px}.card .pic{font-size:40px;height:48px}.bin{min-height:170px}}
-#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;display:none}
-#cam.mirror{transform:scaleX(-1)}
-body.camon{background:#000}
-body.camon header{background:rgba(20,70,130,.72);backdrop-filter:blur(4px)}
-body.camon #fb,body.camon .bar{background:rgba(255,255,255,.82);color:#14233a}
-body.camon .bar{border-radius:14px;padding:6px 10px}
-body.camon .tray{background:rgba(255,255,255,.28);border-color:rgba(255,255,255,.7)}
-body.camon .card{background:rgba(255,255,255,.9);color:#14233a}
-body.camon .bin{background:rgba(255,255,255,.55);color:#14233a}
-body.camon .bin .tr{color:#2b3b52}
-body.camon .chip{background:rgba(255,255,255,.9)}
-body.camon .how{color:#fff;text-shadow:0 1px 3px #000}
-button.rec{background:#d62839;border-color:#d62839;color:#fff;font-weight:600}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select,button{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:0;background:#fff;color:#14233a;padding:6px 14px;cursor:pointer}
+button.rec{background:#d62839;color:#fff;font-weight:600}
 #vid{display:none}#vid.on{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:12px;background:#2f9e5a;color:#fff;font-weight:600;text-decoration:none}
+button:focus-visible,select:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+#fb{align-self:center;margin:10px 16px 0;max-width:1000px;text-align:center;border-radius:16px;padding:8px 20px;background:rgba(255,255,255,.9);font-size:clamp(17px,1.8vw,24px);font-weight:600;min-height:48px}
+#fb.ok{background:rgba(220,248,230,.95);color:#155c31}
+#fb.no{background:rgba(253,230,236,.95);color:#8a1c3a}
+#stage{flex:1;display:flex;flex-wrap:wrap;gap:clamp(14px,3vw,48px);align-items:center;justify-content:center;align-content:center;padding:10px}
+.card{width:clamp(110px,11vw,160px);padding:10px 6px 8px;border-radius:22px;background:rgba(255,255,255,.95);border:4px solid #fff;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.25);touch-action:none;cursor:grab;transition:transform .12s,border-color .12s}
+.card .pic{font-size:clamp(56px,6vw,84px);line-height:1.1;height:clamp(66px,7vw,96px);display:grid;place-items:center}
+.card .pic svg{width:80%;height:100%}
+.card .nm{font-size:clamp(16px,1.5vw,21px);font-weight:700}
+.card.hover{border-color:#ffb703;transform:scale(1.06)}
+.card.held{position:fixed;z-index:30;transform:scale(1.12) rotate(-3deg);border-color:#ffb703;pointer-events:none;transition:none}
+.shake{animation:sh .4s}
+@keyframes sh{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.toad{filter:sepia(1) saturate(2.2) hue-rotate(-25deg) brightness(.85)}
+#bins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:0 12px 12px;height:clamp(170px,30vh,300px)}
+.bin{border-radius:22px;border:4px solid var(--c);background:rgba(255,255,255,.55);display:flex;flex-direction:column;overflow:hidden;transition:transform .12s,background .12s}
+.bin.over{transform:translateY(-8px) scale(1.03);background:rgba(255,248,214,.9)}
+.bin h2{margin:0;background:var(--c);color:#fff;font-size:clamp(15px,1.5vw,22px);line-height:1.2;padding:8px 6px;text-align:center}
+.bin .tr{font-size:clamp(12px,1vw,15px);margin:4px 8px 0;text-align:center;color:#1d2c42}
+.bin .got{display:flex;flex-wrap:wrap;gap:4px;padding:6px;align-content:flex-start;justify-content:center;flex:1}
+.bin .got .pic{font-size:clamp(24px,2.4vw,36px);line-height:1}.bin .got svg{width:34px;height:34px}
+.notraits .tr{display:none}
+#cur{position:fixed;z-index:40;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:5px solid #ffb703;background:rgba(255,183,3,.25);pointer-events:none;display:none;transition:width .1s,height .1s,margin .1s}
+#cur.pinch{width:30px;height:30px;margin:-15px 0 0 -15px;background:#ffb703}
+#intro,#end{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(10,25,45,.6);padding:16px}
+#end{display:none}#end.on{display:grid}#intro.off{display:none}
+.panel{background:#fff;border-radius:24px;padding:26px 28px;max-width:620px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.panel h2{margin:0 0 8px;font-size:clamp(26px,3vw,36px);line-height:1.15}
+.panel ol{text-align:start;margin:10px 0 16px;padding-inline-start:1.4em}
+.panel button.go{background:var(--sky);color:#fff;font-weight:700;font-size:20px;padding:10px 26px}
+.stars{font-size:52px;letter-spacing:6px;color:#f4b400}
+.review{text-align:start;font-size:16px;background:#eef5ff;border-radius:14px;padding:10px 14px;margin:12px 0;max-height:34vh;overflow:auto}
+.review p{margin:4px 0}
+#st{font-size:15px;color:#4a5d78;min-height:1.4em}
+@media(max-width:700px){#bins{grid-template-columns:repeat(3,minmax(0,1fr));height:auto}.bin{min-height:120px}body{overflow:auto}.wrap{position:static;min-height:100%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <video id="cam" playsinline muted autoplay></video>
-<header><div class="top">
-  <div><h1>จัดกลุ่มสัตว์มีกระดูกสันหลัง</h1><p class="sub">ลากภาพสัตว์ไปวางในกลุ่มที่ถูกต้อง ทั้ง 5 กลุ่ม</p></div>
-  <div class="stats">
-    <div class="stat"><b id="sLeft">0</b><span>เหลือ</span></div>
-    <div class="stat"><b id="sOk">0</b><span>ถูก</span></div>
-    <div class="stat"><b id="sNo">0</b><span>ผิด</span></div>
-    <div class="stat"><b id="sTime">0:00</b><span>เวลา</span></div>
-  </div>
-</div></header>
-<main>
-  <div class="bar">
-    <label for="cnt">จำนวนสัตว์</label>
-    <select id="cnt"><option value="10">10 ตัว</option><option value="15" selected>15 ตัว</option><option value="99">ทั้งหมด 22 ตัว</option></select>
-    <label class="chk"><input type="checkbox" id="tr" checked>แสดงลักษณะเด่นของกลุ่ม</label>
-    <button class="primary" id="new">เริ่มใหม่</button>
-    <button id="camBtn">เปิดกล้อง</button>
-    <button id="flip" hidden>สลับกล้อง</button>
-    <button class="rec" id="recBtn" hidden>บันทึกวิดีโอ</button>
-    <a id="vid" download="animal-game.webm">ดาวน์โหลดวิดีโอ</a>
-  </div>
-  <div id="fb" aria-live="polite">เริ่มได้เลย แตะค้างที่ภาพแล้วลากไปวางในกลุ่ม หรือแตะภาพหนึ่งครั้งแล้วแตะกลุ่มที่ต้องการ</div>
-  <div class="tray" id="tray"></div>
-  <div class="bins" id="bins"></div>
-  <p class="how">เกมสุ่มสัตว์ใหม่ทุกรอบ และมีสัตว์ทุกกลุ่มอย่างน้อย 2 ตัว เมื่อวางผิด ภาพจะเด้งกลับพร้อมคำใบ้ กดเปิดกล้องเพื่อให้พื้นหลังเป็นภาพจริง บนมือถือและแท็บเล็ตให้ใช้ปุ่มบันทึกหน้าจอของเครื่องเพื่อบันทึกวิดีโอ</p>
-</main>
+<div class="wrap">
+  <header>
+    <h1>จัดกลุ่มสัตว์มีกระดูกสันหลัง</h1>
+    <div class="stats">
+      <div class="stat"><b id="sLeft">0</b><span>เหลือ</span></div>
+      <div class="stat"><b id="sOk">0</b><span>ถูก</span></div>
+      <div class="stat"><b id="sNo">0</b><span>ผิด</span></div>
+      <div class="stat"><b id="sTime">0:00</b><span>เวลา</span></div>
+    </div>
+    <div class="tools">
+      <select id="cnt" aria-label="จำนวนสัตว์"><option value="10">10 ตัว</option><option value="15" selected>15 ตัว</option><option value="99">22 ตัว</option></select>
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="tr" checked style="width:22px;height:22px">ลักษณะเด่น</label>
+      <button id="new">เริ่มใหม่</button>
+      <button class="rec" id="recBtn" hidden>บันทึกวิดีโอ</button>
+      <a id="vid" download="animal-game.webm">ดาวน์โหลดวิดีโอ</a>
+    </div>
+  </header>
+  <div id="fb" aria-live="polite">ยกมือขึ้นหน้ากล้อง จีบนิ้วโป้งกับนิ้วชี้เพื่อหยิบสัตว์</div>
+  <div id="stage"></div>
+  <div id="bins"></div>
+</div>
+<div id="cur"></div>
+<div id="intro"><div class="panel">
+  <h2>หยิบสัตว์ด้วยมือ ไปวางให้ถูกกลุ่ม</h2>
+  <ol>
+    <li>ยืนห่างจากกล้องประมาณ 1 ถึง 2 เมตร ให้เห็นมือชัด</li>
+    <li>ชี้มือไปที่ภาพสัตว์ จะมีวงกลมสีเหลืองบอกตำแหน่ง</li>
+    <li>จีบนิ้วโป้งกับนิ้วชี้เข้าหากันเพื่อหยิบ แล้วเลื่อนมือไปที่กลุ่ม</li>
+    <li>แยกนิ้วออกเพื่อปล่อยสัตว์ลงกลุ่ม</li>
+  </ol>
+  <button class="go" id="go">เปิดกล้องและเริ่มเล่น</button>
+  <p><button id="noCam">เล่นด้วยเมาส์หรือนิ้วแตะจอ</button></p>
+  <p id="st"></p>
+</div></div>
 <div id="end"><div class="panel">
   <h2 id="eTitle">เก่งมาก</h2><div class="stars" id="eStars"></div>
   <p id="eSum"></p><div class="review" id="eRev"></div>
-  <button class="primary" id="again">เล่นอีกครั้ง</button>
+  <button class="go" id="again">เล่นอีกครั้ง</button>
 </div></div>
 <script>
 {
 const SAL='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 40c6-2 10-6 16-6s10 4 18 4 12-6 16-4-2 8-10 10-14 2-22 0-12-4-18-4z" fill="#e8742c"/><ellipse cx="50" cy="34" rx="9" ry="6" fill="#f08a3c"/><circle cx="54" cy="32" r="1.8" fill="#222"/><path d="M22 38l-6 8M30 40l2 9M42 40l-3 8M46 38l5 7" stroke="#e8742c" stroke-width="3.5" stroke-linecap="round"/><circle cx="26" cy="37" r="2" fill="#ffd34d"/><circle cx="36" cy="38" r="2" fill="#ffd34d"/><circle cx="44" cy="36" r="1.6" fill="#ffd34d"/></svg>';
 const G=[
  {k:'fish',n:'ปลา',t:'หายใจด้วยเหงือก มีครีบ ส่วนใหญ่มีเกล็ด'},
- {k:'amph',n:'สัตว์สะเทินน้ำสะเทินบก',t:'ผิวเปียกชื้น วัยอ่อนอยู่ในน้ำ โตแล้วขึ้นบกได้'},
- {k:'rept',n:'สัตว์เลื้อยคลาน',t:'ผิวแห้ง มีเกล็ด ไข่มีเปลือกหนา'},
+ {k:'amph',n:'สัตว์สะเทินน้ำสะเทินบก',t:'ผิวเปียกชื้น วัยอ่อนอยู่ในน้ำ'},
+ {k:'rept',n:'สัตว์เลื้อยคลาน',t:'ผิวแห้ง มีเกล็ด ไข่เปลือกหนา'},
  {k:'bird',n:'สัตว์ปีก',t:'มีขนนก มีปีก มีจะงอยปาก'},
  {k:'mamm',n:'สัตว์เลี้ยงลูกด้วยน้ำนม',t:'มีเส้นขน ลูกกินนมแม่'}];
 const A=[
@@ -147,9 +136,10 @@ const A=[
  ['ลิง','🐒','mamm','มีเส้นขน ออกลูกเป็นตัว ลูกกินนมแม่'],
  ['วัว','🐄','mamm','มีเส้นขน มีเต้านม ลูกกินนมแม่']
 ].map((a,i)=>({id:i,n:a[0],p:a[1],g:a[2],h:a[3]}));
+const SHOW=4; // cards on stage at once
 const $=s=>document.querySelector(s);
-const tray=$('#tray'),bins=$('#bins'),fb=$('#fb');
-let left=0,ok=0,no=0,t0=0,timer=null,sel=null,missed=new Set();
+const stage=$('#stage'),bins=$('#bins'),fb=$('#fb'),cur=$('#cur'),cv=$('#cam');
+let queue=[],left=0,ok=0,no=0,t0=0,timer=null,missed=new Set();
 const gname=k=>G.find(g=>g.k===k).n;
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function pick(n){
@@ -163,37 +153,51 @@ function stats(){
   const s=t0?Math.floor((Date.now()-t0)/1000):0;
   $('#sTime').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 }
-function say(msg,cls){fb.className=cls||'';fb.textContent=msg}
+function say(m,c){fb.className=c||'';fb.textContent=m}
+function cardHTML(a){return `<div class="card" data-id="${a.id}"><div class="pic">${a.p}</div><div class="nm">${a.n}</div></div>`}
+function refill(){
+  while(stage.querySelectorAll('.card').length<SHOW&&queue.length){stage.insertAdjacentHTML('beforeend',cardHTML(queue.shift()))}
+}
 function start(){
-  clearInterval(timer);timer=null;t0=0;ok=0;no=0;sel=null;missed.clear();
-  const list=pick(+$('#cnt').value);left=list.length;
-  tray.innerHTML=list.map(a=>`<div class="card" tabindex="0" data-id="${a.id}" role="button" aria-label="${a.n}"><div class="pic">${a.p}</div><div class="nm">${a.n}</div></div>`).join('');
-  bins.innerHTML=G.map(g=>`<div class="bin" tabindex="0" data-g="${g.k}" style="--c:var(--${g.k})" role="button" aria-label="กลุ่ม${g.n}"><h2>${g.n}</h2><p class="tr">${g.t}</p><div class="got"></div></div>`).join('');
-  $('#end').classList.remove('on');
-  say('เริ่มได้เลย แตะค้างที่ภาพแล้วลากไปวางในกลุ่ม หรือแตะภาพหนึ่งครั้งแล้วแตะกลุ่มที่ต้องการ');
-  stats();
+  clearInterval(timer);timer=null;t0=0;ok=0;no=0;missed.clear();release(null,true);
+  queue=pick(+$('#cnt').value);left=queue.length;stage.innerHTML='';
+  bins.innerHTML=G.map(g=>`<div class="bin" data-g="${g.k}" style="--c:var(--${g.k})"><h2>${g.n}</h2><p class="tr">${g.t}</p><div class="got"></div></div>`).join('');
+  refill();$('#end').classList.remove('on');
+  say('ชี้มือไปที่สัตว์ จีบนิ้วเพื่อหยิบ แล้วปล่อยลงกลุ่มที่ถูกต้อง');stats();
 }
 function tick(){if(!t0){t0=Date.now();timer=setInterval(stats,1000)}}
-function choose(c){
-  if(sel)sel.classList.remove('sel');
-  sel=(sel===c)?null:c;
-  if(sel){sel.classList.add('sel');say('เลือก'+A[sel.dataset.id].n+'แล้ว แตะกลุ่มที่คิดว่าถูกต้อง')}
+// ---- unified grab / move / release (hand, mouse, touch) ----
+let held=null,hoverCard=null,hoverBin=null;
+function at(x,y){return document.elementFromPoint(x,y)}
+function grab(x,y){
+  const el=at(x,y),c=el&&el.closest('#stage .card');if(!c)return false;
+  held=c;c.classList.remove('hover','shake');c.classList.add('held');move(x,y);return true;
+}
+function move(x,y){
+  if(held){held.style.left=(x-held.offsetWidth/2)+'px';held.style.top=(y-held.offsetHeight/2)+'px'}
+  const el=at(x,y);
+  const b=held&&el?el.closest('.bin'):null;
+  if(b!==hoverBin){if(hoverBin)hoverBin.classList.remove('over');if(b)b.classList.add('over');hoverBin=b}
+  const c=!held&&el?el.closest('#stage .card'):null;
+  if(c!==hoverCard){if(hoverCard)hoverCard.classList.remove('hover');if(c)c.classList.add('hover');hoverCard=c}
+}
+function release(pt,cancel){
+  if(!held)return;const c=held;held=null;
+  const b=hoverBin;if(hoverBin){hoverBin.classList.remove('over');hoverBin=null}
+  c.classList.remove('held');c.style.left=c.style.top='';
+  if(!cancel&&b)drop(c,b);
 }
 function drop(card,bin){
-  tick();
-  const a=A[card.dataset.id];
-  if(sel){sel.classList.remove('sel');sel=null}
+  tick();const a=A[card.dataset.id];
   if(a.g===bin.dataset.g){
     ok++;left--;card.remove();
-    bin.querySelector('.got').insertAdjacentHTML('beforeend',`<span class="chip"><span class="pic">${a.p}</span>${a.n}</span>`);
-    say('ถูกต้อง '+a.n+'เป็น'+gname(a.g)+' เพราะ'+a.h,'ok');
+    bin.querySelector('.got').insertAdjacentHTML('beforeend',`<span class="pic" title="${a.n}">${a.p}</span>`);
+    say('ถูกต้อง '+a.n+'เป็น'+gname(a.g)+' เพราะ'+a.h,'ok');refill();
   }else{
-    no++;missed.add(a.id);
-    card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake');
+    no++;missed.add(a.id);void card.offsetWidth;card.classList.add('shake');
     say(a.n+'ไม่ใช่'+gname(bin.dataset.g)+' คำใบ้ '+a.h,'no');
   }
-  stats();
-  if(left===0)finish();
+  stats();if(left===0)setTimeout(finish,600);
 }
 function finish(){
   clearInterval(timer);stats();
@@ -203,63 +207,65 @@ function finish(){
   $('#eSum').textContent=`จัดกลุ่มครบ ${ok} ตัว วางผิด ${no} ครั้ง ใช้เวลา ${Math.floor(s/60)} นาที ${s%60} วินาที`;
   const r=[...missed].map(i=>A[i]);
   $('#eRev').innerHTML=r.length?'<p><b>ทบทวนสัตว์ที่เคยวางผิด</b></p>'+r.map(a=>`<p>${a.n} เป็น${gname(a.g)} เพราะ${a.h}</p>`).join(''):'<p>ไม่มีวางผิดเลย ยอดเยี่ยม</p>';
-  $('#end').classList.add('on');$('#again').focus();
+  $('#end').classList.add('on');
 }
-// drag with pointer events (mouse + touch)
-let drag=null;
-tray.addEventListener('pointerdown',e=>{
-  const c=e.target.closest('.card');if(!c||e.button>0)return;
-  const r=c.getBoundingClientRect();
-  drag={c,x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,g:null,over:null};
-  c.setPointerCapture(e.pointerId);
-});
-tray.addEventListener('pointermove',e=>{
-  if(!drag)return;
-  if(!drag.g){
-    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
-    const g=drag.c.cloneNode(true);g.classList.add('ghost');g.classList.remove('sel');
-    g.style.width=drag.c.offsetWidth+'px';document.body.appendChild(g);drag.g=g;drag.c.classList.add('lift');
-  }
-  drag.g.style.left=(e.clientX-drag.dx)+'px';drag.g.style.top=(e.clientY-drag.dy)+'px';
-  const el=document.elementFromPoint(e.clientX,e.clientY),b=el&&el.closest('.bin');
-  if(b!==drag.over){if(drag.over)drag.over.classList.remove('over');if(b)b.classList.add('over');drag.over=b}
-});
-function endDrag(e,cancel){
-  if(!drag)return;const d=drag;drag=null;
-  if(d.over)d.over.classList.remove('over');
-  if(!d.g){if(!cancel)choose(d.c);return}
-  d.g.remove();d.c.classList.remove('lift');
-  if(!cancel&&d.over)drop(d.c,d.over);
-}
-tray.addEventListener('pointerup',e=>endDrag(e,false));
-tray.addEventListener('pointercancel',e=>endDrag(e,true));
-bins.addEventListener('click',e=>{const b=e.target.closest('.bin');if(b&&sel)drop(sel,b);else if(b)say('แตะเลือกภาพสัตว์ก่อน แล้วค่อยแตะกลุ่ม')});
-tray.addEventListener('keydown',e=>{const c=e.target.closest('.card');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();choose(c)}});
-bins.addEventListener('keydown',e=>{const b=e.target.closest('.bin');if(b&&sel&&(e.key==='Enter'||e.key===' ')){e.preventDefault();drop(sel,b)}});
-$('#tr').addEventListener('change',e=>bins.classList.toggle('notraits',!e.target.checked));
-$('#new').addEventListener('click',start);$('#again').addEventListener('click',start);
-$('#cnt').addEventListener('change',start);
-
-// camera background
-const cv=$('#cam'),camBtn=$('#camBtn'),flip=$('#flip');
-let stream=null,facing='environment';
+// mouse / touch fallback
+let ptr=null;
+document.addEventListener('pointerdown',e=>{if(e.button>0||held)return;if(grab(e.clientX,e.clientY)){ptr=e.pointerId;e.preventDefault()}});
+document.addEventListener('pointermove',e=>{if(ptr===e.pointerId)move(e.clientX,e.clientY)});
+document.addEventListener('pointerup',e=>{if(ptr===e.pointerId){ptr=null;move(e.clientX,e.clientY);release()}});
+document.addEventListener('pointercancel',e=>{if(ptr===e.pointerId){ptr=null;release(null,true)}});
+// ---- camera + hand tracking ----
+let landmarker=null,lastT=-1,cx=-1,cy=-1,pinched=false,lastSeen=0,handGrab=false;
 async function camOn(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('เครื่องหรือเบราว์เซอร์นี้เปิดกล้องไม่ได้ เล่นแบบปกติได้ตามเดิม','no');return}
-  try{
-    if(stream)stream.getTracks().forEach(t=>t.stop());
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
-    cv.srcObject=stream;cv.style.display='block';cv.classList.toggle('mirror',facing==='user');
-    try{await cv.play()}catch(e){}
-    document.body.classList.add('camon');camBtn.textContent='ปิดกล้อง';flip.hidden=false;
-  }catch(e){say('เปิดกล้องไม่ได้ ให้กดอนุญาตการใช้กล้องในเบราว์เซอร์ แล้วลองอีกครั้ง','no')}
+  const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+  cv.srcObject=s;cv.style.display='block';try{await cv.play()}catch(e){}
 }
-function camOff(){
-  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
-  cv.style.display='none';document.body.classList.remove('camon');camBtn.textContent='เปิดกล้อง';flip.hidden=true;
+async function loadModel(){
+  const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const m=await import(V);
+  const fs=await m.FilesetResolver.forVisionTasks(V+'/wasm');
+  const opts=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.6,minTrackingConfidence:.5});
+  try{landmarker=await m.HandLandmarker.createFromOptions(fs,opts('GPU'))}
+  catch(e){landmarker=await m.HandLandmarker.createFromOptions(fs,opts('CPU'))}
 }
-camBtn.addEventListener('click',()=>stream?camOff():camOn());
-flip.addEventListener('click',()=>{facing=facing==='user'?'environment':'user';camOn()});
-// screen recording (computers only; phones use the built-in screen recorder)
+function toScreen(p){
+  const W=innerWidth,H=innerHeight,vw=cv.videoWidth,vh=cv.videoHeight,k=Math.max(W/vw,H/vh);
+  return[(W-vw*k)/2+(1-p.x)*vw*k,(H-vh*k)/2+p.y*vh*k];
+}
+const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function loop(){
+  requestAnimationFrame(loop);
+  if(!landmarker||cv.readyState<2||cv.currentTime===lastT)return;
+  lastT=cv.currentTime;
+  let r;try{r=landmarker.detectForVideo(cv,performance.now())}catch(e){return}
+  const h=r&&r.landmarks&&r.landmarks[0];
+  if(!h){
+    if(performance.now()-lastSeen>500){cur.style.display='none';if(handGrab){handGrab=false;release(null,true)}pinched=false}
+    return;
+  }
+  lastSeen=performance.now();
+  const ratio=d(h[4],h[8])/Math.max(d(h[0],h[9]),1e-3);
+  const [tx,ty]=toScreen({x:(h[4].x+h[8].x)/2,y:(h[4].y+h[8].y)/2});
+  if(cx<0){cx=tx;cy=ty}else{cx+=(tx-cx)*.45;cy+=(ty-cy)*.45}
+  cur.style.display='block';cur.style.left=cx+'px';cur.style.top=cy+'px';
+  if(!pinched&&ratio<.33){pinched=true;if(!held)handGrab=grab(cx,cy)}
+  else if(pinched&&ratio>.5){pinched=false;if(handGrab){handGrab=false;move(cx,cy);release()}}
+  cur.classList.toggle('pinch',pinched);
+  if(!ptr)move(cx,cy);
+}
+$('#go').addEventListener('click',async()=>{
+  const st=$('#st');$('#go').disabled=true;st.textContent='กำลังเปิดกล้อง...';
+  try{await camOn()}catch(e){st.textContent='เปิดกล้องไม่ได้ ให้กดอนุญาตการใช้กล้องในเบราว์เซอร์ แล้วโหลดหน้าใหม่ หรือเล่นด้วยเมาส์แทน';$('#go').disabled=false;return}
+  st.textContent='กำลังโหลดระบบจับมือ ครั้งแรกอาจใช้เวลาสักครู่...';
+  try{await loadModel()}catch(e){
+    $('#intro').classList.add('off');start();say('โหลดระบบจับมือไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วโหลดหน้าใหม่ ตอนนี้เล่นด้วยเมาส์หรือนิ้วแตะจอได้','no');return}
+  $('#intro').classList.add('off');start();requestAnimationFrame(loop);
+});
+$('#noCam').addEventListener('click',()=>{$('#intro').classList.add('off');start();say('ลากภาพสัตว์ด้วยเมาส์หรือนิ้ว ไปวางในกลุ่มที่ถูกต้อง')});
+$('#tr').addEventListener('change',e=>bins.classList.toggle('notraits',!e.target.checked));
+$('#new').addEventListener('click',start);$('#again').addEventListener('click',start);$('#cnt').addEventListener('change',start);
+// ---- screen recording (computers) ----
 const recBtn=$('#recBtn'),vid=$('#vid');
 const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
 let rec=null,chunks=[],disp=null;
@@ -279,11 +285,9 @@ async function recStart(){
     };
     disp.getVideoTracks()[0].addEventListener('ended',()=>{if(rec&&rec.state!=='inactive')rec.stop()});
     rec.start(1000);recBtn.textContent='หยุดบันทึก';vid.classList.remove('on');
-    say('กำลังบันทึกวิดีโอ เมื่อเล่นเสร็จให้กดหยุดบันทึก');
   }catch(e){say('ไม่ได้เริ่มบันทึก ให้เลือกแท็บนี้ในหน้าต่างที่เบราว์เซอร์ถาม แล้วลองอีกครั้ง','no')}
 }
 recBtn.addEventListener('click',()=>rec?rec.stop():recStart());
-start();
 }
 </script>
 </body>
